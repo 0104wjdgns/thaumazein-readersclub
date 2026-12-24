@@ -47,7 +47,7 @@
 ## 6. 만지지 말 것
 
 - 다른 달 폴더를 요청 없이 같이 바꾸지 않는다.
-- 외부 9월 프로젝트(`readers-club-selfishness.vercel.app`)는 허브 링크만 유지.
+- 9월 「사랑과 이기심」은 `season6/selfishness/`에 있다(2026-12-25 이전). 옛 단독 프로젝트(`readers-club-selfishness.vercel.app`)는 이미 공유한 링크를 위해 그대로 둔다.
 - 제출·대시보드·`/api` 동작을 깨지 않는다.
 
 같은 규칙이 `egonuts-stack-app/CLAUDE.md`에도 있다 (구현 예: `egonuts-stack-app/on-suffering/`).
