@@ -7,6 +7,8 @@
 | `/` | 허브(목차) | 이 저장소 |
 | `/season6/forgiveness/` | 6기 11월 · 관계 속 감정의 해소와 용서 | 이 저장소 · Supabase |
 | `/season6/forgiveness/dashboard.html` | 진행자 대시보드 | 비밀번호 |
+| `/season6/recognition/` | 6기 12월 · 인정욕구에 관하여 | 이 저장소 · Supabase · 카드 덱 |
+| `/season6/recognition/dashboard.html` | 12월 진행자 대시보드 | 비밀번호 |
 | (외부) https://readers-club-selfishness.vercel.app/ | 6기 9월 · 사랑과 이기심 | **기존 프로젝트 유지** · 허브에서만 링크 |
 
 ## 폴더
