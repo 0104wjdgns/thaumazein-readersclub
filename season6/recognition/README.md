@@ -8,7 +8,8 @@
 - 오브젝트: 정면으로 걸어 나오며 고개를 살짝 오른쪽으로 돌린, 눈웃음 짓는 수사슴 여섯 획(몸 · 머리와 가슴 · 다리 · 얼굴과 갈기 · 양옆으로 펼쳐진 큰 뿔 · 빛나는 코). 마지막 획만 빨강
 - 로고: 이 회차는 월계관 대신 징글벨 리본을 단 남천 리스 + 책(`assets/logo.svg`, 카드용 `logo.png`). 색이 있어 mask로 물들이지 않는다. 버튼 귀퉁이 가지는 `sprig-a.svg` · `sprig-b.svg`, 시작 버튼과 인증샷은 `wreath.svg`
 - 장식: `assets/xmas.js` + `style.css` 6절 (썰매 · 눈 결정 · 내리는 눈 · 언덕)
-- 답: 이 기기 localStorage(`thaumazein-rc-recognition`)에 자동 저장 → 이름을 고르고 '봉투에 담기'를 누르면 Supabase `responses`로 제출 (`config.js`, ROUND `2026-12`). 다시 담으면 새 행이 쌓이고 대시보드는 이름별 마지막 제출만 보여 준다
+- 이름: 표지에서 자기 이름을 눌러야 시작한다. 답은 이름별로 따로 저장되고, 잘못 눌렀으면 목차나 마지막 화면의 '내 이름이 아니에요'로 답을 옮길 수 있다
+- 답: 이 기기 localStorage(`thaumazein-rc-recognition-<이름>`)에 자동 저장 → '봉투에 담기'를 누르면 Supabase `responses`로 제출 (`config.js`, ROUND `2026-12`). 다시 담으면 새 행이 쌓이고 대시보드는 이름별 마지막 제출만 보여 준다
 - 두 칸 질문(Q2 · Q3 · Q5)은 한 컬럼에 라벨과 함께 합쳐 저장한다
 - `localhost`와 `?view=1`에서는 서버로 보내지 않는다
 - 진행자: `dashboard.html` (비밀번호는 Vercel 환경변수), 발제문 카드 추출은 `?admin=1`

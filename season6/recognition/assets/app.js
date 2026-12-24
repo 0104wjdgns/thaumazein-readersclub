@@ -1,9 +1,9 @@
 /* ============================================================
    타우마제인 리더스클럽 — 웹 발제문 흐름 (「인정욕구에 관하여」 회차 폴더)
-   표지 → 목차 → (질문 → 곁에 두는 참고)… → 이름 → 봉인된 편지 → 카드 덱
+   표지(이름 고르기) → 목차 → (질문 → 곁에 두는 참고)… → 봉투에 담기 → 봉인된 편지 → 카드 덱
    - 회차 설정: 이 폴더의 round.json. 경로는 페이지 주소 기준(어느 주소에 올려도 동작).
    - 질문에 답을 써야 다음(참고 자료)으로 진행
-   - 답은 이 기기(localStorage)에 자동 저장되고, 이름을 고르고 봉투에 담을 때 Supabase responses로 제출한다.
+   - 이름은 표지에서 고른다. 답은 이 기기(localStorage)에 이름별로 자동 저장되고, 봉투에 담을 때 그 이름으로 Supabase responses에 제출한다.
      필체 측정값은 이 기기에만 둔다. localhost와 ?view=1에서는 서버로 보내지 않는다.
    - 4세대: 회차 오브젝트(여섯 획) · 나만의 필체 · Cormorant 숫자 · 핵심 낱말 밑줄 · 봉인된 편지
    ============================================================ */
@@ -71,27 +71,57 @@
   var state = { name: "", to: "", answers: {}, metrics: {}, opened: false, sent: "" };
   var fieldName = function (q, qi, fi) { return EgoCards.fieldName(q, qi, fi); };
 
+  // 이름은 표지에서 고르고, 답은 이름별로 따로 저장한다 (한 기기를 나눠 써도 섞이지 않게)
+  var WHO_KEY = STORE_KEY + "-who";
+  var CFG = window.RC_CONFIG || {};
+  var NAMES = CFG.NAMES || [];
+  function validName(nm) { return NAMES.indexOf(nm) >= 0; }
+  function draftKey(nm) { return nm ? STORE_KEY + "-" + encodeURIComponent(nm) : STORE_KEY; }
+  function toState(s) {
+    s = s || {};
+    return { name: s.name || "", to: s.to || "", answers: s.answers || {}, metrics: s.metrics || {}, opened: !!s.opened, sent: s.sent || "" };
+  }
+  function readDraft(nm) {
+    try { return toState(JSON.parse(localStorage.getItem(draftKey(nm)) || "null")); } catch (e) { return toState(null); }
+  }
+  function dropDraft(nm) { try { localStorage.removeItem(draftKey(nm)); } catch (e) {} }
   function load() {
     if (VIEW) return;
-    try {
-      var s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-      if (s) {
-        state.answers = s.answers || {}; state.name = s.name || ""; state.to = s.to || "";
-        state.metrics = s.metrics || {}; state.opened = !!s.opened; state.sent = s.sent || "";
-      }
-    } catch (e) {}
+    var who = "";
+    try { who = localStorage.getItem(WHO_KEY) || ""; } catch (e) {}
+    if (validName(who)) { state = readDraft(who); state.name = who; return; }
+    // 이름을 마지막에 고르던 때의 저장분: 답은 살려 두고, 이름은 표지에서 다시 고르게 한다
+    state = readDraft(""); state.name = "";
   }
   function save() {
     if (VIEW) return;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem(draftKey(state.name), JSON.stringify(state)); } catch (e) {}
   }
   function clearDraft() {
-    state = { name: "", to: "", answers: {}, metrics: {}, opened: false, sent: "" };
-    if (VIEW) return;
-    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    var nm = state.name;
+    state = toState({ name: nm });
+    if (!VIEW) dropDraft(nm);
+  }
+  // 표지에서 이름을 누를 때. 쓰던 답이 이어지면 true
+  function selectName(nm) {
+    if (state.name === nm) return true;
+    var old = state.name, target = readDraft(nm), kept = false;
+    if (hasDraft() && !hasText(target.answers)) {
+      kept = !old || confirm(old + " 님 이름으로 쓴 답이 있어요. 이 답을 " + nm + " 님의 답으로 옮길까요?\n\n확인: 답을 그대로 옮겨요\n취소: " + nm + " 님의 새 발제문을 시작해요");
+    }
+    if (kept) { state.name = nm; state.opened = false; state.sent = ""; dropDraft(old); }
+    else { state = target; state.name = nm; }
+    seen = {};
+    save();
+    try { localStorage.setItem(WHO_KEY, nm); } catch (e) {}
+    return kept;
+  }
+  function needName() { return !VIEW && NAMES.length > 0 && !validName(state.name); }
+  function hasText(answers) {
+    return Object.keys(answers).some(function (k) { return (answers[k] || "").trim(); });
   }
   function hasDraft() {
-    return Object.keys(state.answers).some(function (k) { return (state.answers[k] || "").trim(); });
+    return hasText(state.answers);
   }
 
   // --- 나만의 필체: 질문마다 길이 · 머문 시간 · 고친 횟수 (지침 §13-1) ---
@@ -165,7 +195,9 @@
     ]);
   }
 
+  var returnTo = null;
   function paint(render) {
+    if (render === renderCurrent && needName() && STEPS[idx].t !== "cover") { idx = 0; remember(0, true); } // 이름 없이는 표지부터
     if (pageCleanup) { pageCleanup(); pageCleanup = null; }
     stopFocus();
     document.body.classList.remove("typing");
@@ -264,7 +296,27 @@
 
     var obj = PPDraw.svg({ list: baseList(), cls: "cover-obj", draw: true, t0: 0.2, step: 0.35, dur: 0.6 });
 
-    var cover = n("section", { class: "cover", role: "button", tabindex: "0", "aria-label": "발제문 시작하기" }, [
+    // 이름표를 누르면 그 이름으로 시작한다. 둘러보기(?view=1)는 이름 없이 화면을 눌러 시작
+    var pick = !VIEW && NAMES.length > 0, back = returnTo;
+    returnTo = null;
+    var foot = pick
+      ? delay(n("div", { class: "cover-names rise" }, [
+          n("p", { class: "cover-names-label", id: "who-label", text: "내 이름을 눌러 시작해 주세요" }),
+          n("div", { class: "name-chips", role: "group", "aria-labelledby": "who-label" }, NAMES.map(function (nm) {
+            return n("button", { class: "name-chip", type: "button", "aria-pressed": nm === state.name ? "true" : "false", text: nm, onclick: function (e) {
+              if (started) return;
+              var kept = selectName(nm);
+              [].forEach.call(e.currentTarget.parentNode.children, function (b) { b.setAttribute("aria-pressed", b.textContent === nm ? "true" : "false"); });
+              start(kept && back ? back : 1);
+            } });
+          }))
+        ]), 1.5)
+      : delay(n("div", { class: "cover-foot rise" }, [
+          n("span", { text: TOUCH ? "밀어 올리거나 눌러서 시작" : "스크롤하거나 눌러서 시작" }),
+          n("span", { class: "cover-chev", "aria-hidden": "true" })
+        ]), footDelay);
+
+    var cover = n("section", pick ? { class: "cover cover-pick" } : { class: "cover", role: "button", tabindex: "0", "aria-label": "발제문 시작하기" }, [
       Xmas.flakes(), Xmas.hills(), Xmas.snow(40),
       n("div", { class: "x-fly" }, [Xmas.sleigh()]),
       n("div", { class: "cover-inner" }, [
@@ -279,20 +331,18 @@
         coreLines.length ? core : null,
         R.source ? delay(n("p", { class: "cover-src rise", text: "참고 · " + R.source }), footDelay - 0.15) : null
       ]),
-      delay(n("div", { class: "cover-foot rise" }, [
-        n("span", { text: TOUCH ? "밀어 올리거나 눌러서 시작" : "스크롤하거나 눌러서 시작" }),
-        n("span", { class: "cover-chev", "aria-hidden": "true" })
-      ]), footDelay)
+      foot
     ]);
     app.appendChild(cover);
     if (REDUCED || seen.cover) app.classList.add("instant");
     seen.cover = true;
 
     var started = false, touchY = null;
-    function start() {
+    function start(to) {
       if (started) return; started = true; cleanup();
-      function enter() { if (STEPS[idx].t !== "cover") return; idx = 1; remember(1); paint(renderCurrent); }
+      function enter() { if (STEPS[idx].t !== "cover") return; idx = typeof to === "number" ? to : 1; remember(idx); paint(renderCurrent); }
       if (REDUCED) { enter(); return; }
+      window.scrollTo(0, 0);
       cover.classList.add("exit");
       setTimeout(enter, 650);
     }
@@ -304,8 +354,9 @@
       window.removeEventListener("wheel", onWheel); window.removeEventListener("keydown", onKey);
       window.removeEventListener("touchstart", onTs); window.removeEventListener("touchmove", onTm);
     }
+    if (pick) return; // 이름을 눌러야만 시작한다
     pageCleanup = cleanup;
-    cover.addEventListener("click", start);
+    cover.addEventListener("click", function () { start(); });
     window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("keydown", onKey);
     window.addEventListener("touchstart", onTs, { passive: true });
@@ -333,7 +384,11 @@
     }
     if (intro.sub) app.appendChild(delay(n("p", { class: "sub intro-sub rise", html: lines(intro.sub) }), 0.28));
 
-    if (!VIEW) app.appendChild(delay(n("p", { class: "send-note rise", text: "답은 이 기기에 자동 저장되고, 마지막에 이름을 고르고 봉투에 담으면 진행자에게 제출돼요." }), 0.32));
+    if (!VIEW) app.appendChild(delay(n("div", { class: "send-note rise" }, [
+      n("p", { class: "send-who", text: state.name + " 님의 발제문" }),
+      n("p", { text: "답은 이 기기에 자동 저장되고, 마지막에 봉투에 담으면 " + state.name + " 님의 답으로 진행자에게 제출돼요." }),
+      wrongName()
+    ]), 0.32));
 
     var toc = n("ol", { class: "toc" });
     QUESTIONS.forEach(function (q, i) {
@@ -696,9 +751,7 @@
     };
   }
 
-  // --- 이름 고르기 + 받는 이 → 제출 → 봉투 ---
-  var CFG = window.RC_CONFIG || {};
-  var NAMES = CFG.NAMES || [];
+  // --- 받는 이 → 제출 → 봉투 (이름은 표지에서 이미 골랐다) ---
   // 배포된 주소에서만 서버로 보낸다. 내 컴퓨터 미리보기(localhost)와 둘러보기는 보내지 않는다
   var LIVE = !VIEW && /^https:/.test(CFG.SUPABASE_URL || "") && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && location.protocol === "https:";
   // 칸이 둘인 질문은 한 컬럼에 라벨과 함께 합친다 (대시보드가 질문마다 컬럼 하나를 읽는다)
@@ -728,13 +781,6 @@
     });
   }
   function renderName() {
-    var picked = NAMES.indexOf(state.name) >= 0 ? state.name : "";
-    var btns = NAMES.map(function (nm) {
-      return n("button", { class: "name-chip", type: "button", "aria-pressed": nm === picked ? "true" : "false", text: nm, onclick: function () {
-        picked = nm; state.name = nm; save(); msg.textContent = ""; retry.hidden = true;
-        btns.forEach(function (b) { b.setAttribute("aria-pressed", b.textContent === nm ? "true" : "false"); });
-      } });
-    });
     var to = n("input", { id: "f-to", type: "text", class: "name-input to-input", maxlength: "28", placeholder: "예: 2027년 12월의 나에게", enterkeyhint: "done" });
     to.value = state.to || "";
     to.addEventListener("input", function () { state.to = to.value; save(); });
@@ -746,7 +792,6 @@
     var here = idx, busy = false;
     function make() {
       if (busy) return;
-      if (!picked && !VIEW) { msg.textContent = "이름을 골라 주세요."; btns[0].scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" }); return; }
       state.to = to.value.trim(); state.opened = false; save();
       busy = true; next.disabled = true; next.textContent = "담는 중…"; msg.textContent = "";
       submitAnswers().then(function () { if (idx === here) go(idx + 1); }).catch(function (e) {
@@ -760,9 +805,9 @@
 
     app.appendChild(progress([n("span", { text: "봉투에 담기" })], Math.round((idx / LAST) * 100)));
     app.appendChild(n("div", { class: "qblock fade-up" }, [
-      n("p", { class: "question", text: "누구의 봉투인가요?" }),
-      n("p", { class: "hint", text: VIEW ? "둘러보기 화면이라 답이 제출되지 않아요." : "봉투에 담으면 답이 진행자에게 제출돼요. 나중에 고쳐서 다시 담으면 마지막 답으로 바뀌어요." }),
-      n("div", { class: "name-chips", role: "group", "aria-label": "이름" }, btns),
+      n("p", { class: "question", text: state.name ? state.name + " 님의 봉투예요" : "나의 봉투예요" }),
+      n("p", { class: "hint", text: VIEW ? "둘러보기 화면이라 답이 제출되지 않아요." : "봉투에 담으면 " + state.name + " 님의 답으로 진행자에게 제출돼요. 나중에 고쳐서 다시 담으면 마지막 답으로 바뀌어요." }),
+      wrongName(),
       n("label", { class: "field-label to-label", for: "f-to", text: "언제의 나에게 보낼까요? (비워 둬도 돼요)" }),
       to, msg, retry
     ]));
@@ -770,6 +815,11 @@
       n("button", { class: "btn-back", text: "← 뒤로", onclick: function () { backTo(idx - 1); } }),
       next
     ]));
+  }
+  // 이름을 잘못 눌렀을 때: 표지에서 다시 고르고, 답이 이어지면 보던 화면으로 돌아온다
+  function wrongName() {
+    if (VIEW || !NAMES.length) return null;
+    return n("button", { class: "btn-text", text: "내 이름이 아니에요", onclick: function () { returnTo = idx; go(0); } });
   }
 
   // --- 완료: 봉인된 편지 → 개봉 → 카드 덱 (지침 §15) ---
