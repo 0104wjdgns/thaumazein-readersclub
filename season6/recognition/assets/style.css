@@ -19,8 +19,8 @@
   --strong-soft: rgba(43, 74, 120, 0.55);
   --on-strong:   #f6f0e6;
   --maxw: 640px;
-  /* 크리스마스 빨강: 남천 버튼 바탕(--green), 고른 이름표의 열매(--red), 어두운 바탕 위 선 · 코(--red-line) */
-  --green: #24573e; --red: #c0272d; --red-line: #c0272d; --snow: #f7fafd;
+  /* 사슴 손그림에 맞춘 차분한 초록 · 빨강: 버튼 바탕(--green), 열매(--red), 사슴 코와 펜 끝(--red-line) */
+  --green: #4f6b5c; --red: #a8645e; --red-line: #a8645e; --snow: #f7fafd;
 
   /* 종이 · 표면 — 진행 바탕과 상관없이 늘 크림 위 진한 잉크 */
   --paper:   #f6f0e6;
@@ -220,7 +220,7 @@ button:hover { color: var(--strong); }
 .obj .st-ph { stroke-dasharray: 0.018 0.03; opacity: 0.3; }
 .obj .st-ink { stroke-dasharray: 1; stroke-dashoffset: 1; animation: stDraw 0.9s var(--ease-out) forwards; }
 
-.cover-obj-wrap { margin: 44px 0 0; color: var(--on-dark); --obj-accent: #f0545a; }
+.cover-obj-wrap { margin: 44px 0 0; color: var(--on-dark); --obj-accent: #d08a82; }
 .cover-obj { height: clamp(140px, 26vh, 200px); width: auto; }
 .q-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .mini-wrap { flex: none; color: var(--ink); --obj-accent: var(--red-line); margin-top: 4px; }
@@ -351,7 +351,7 @@ body.mid .kw::after { background: rgba(27, 47, 85, 0.16); }
 body.dark {
   --ink: #f4eee4; --ink-soft: rgba(244, 238, 228, 0.82); --ink-faint: rgba(244, 238, 228, 0.66); --line: rgba(244, 238, 228, 0.2);
   --strong: #d9e6f5; --strong-soft: rgba(217, 230, 245, 0.55); --point: #b9cbe0; --point-soft: rgba(185, 203, 224, 0.55);
-  --on-strong: #121c33; --red-line: #f0545a;
+  --on-strong: #121c33; --red-line: #d08a82;
 }
 body.dark .paper { box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.6); }
 body.dark textarea, body.dark input[type="text"] { border-color: transparent; }
@@ -588,11 +588,11 @@ body.is-done::before {
    6. 크리스마스 — 이 회차 전용 장식 (assets/xmas.js)
    글자와 입력칸 위로는 올라오지 않고, 답을 쓰는 화면에서는 움직이지 않는다
    ============================================================ */
-/* 남천 버튼: 짙은 초록 명패 + 두 귀퉁이에 남천 가지(잎 · 붉은 열매) */
+/* 남천 버튼: 평면 초록 명패(손으로 자른 듯 귀퉁이가 조금씩 다르다) + 두 귀퉁이에 손그림 남천 가지 */
 .btn-next, .btn-next:hover, .btn-next:focus-visible, .actions button.primary, .actions button.primary:hover { background: var(--green); color: #fffaf0; }
 .btn-next, .actions button.primary {
-  position: relative; border: 0; border-radius: 9px;
-  box-shadow: inset 0 0 0 4px var(--green), inset 0 0 0 5px rgba(255, 250, 240, 0.4), 0 12px 24px -14px rgba(5, 12, 10, 0.9);
+  position: relative; border: 0; border-radius: 13px 10px 14px 9px / 10px 14px 9px 13px;
+  box-shadow: inset 0 0 0 4px var(--green), inset 0 0 0 5px rgba(255, 250, 240, 0.32);
 }
 .btn-next { min-height: 54px; padding: 0 32px; }
 .btn-next::before, .btn-next::after, .actions button.primary::before, .actions button.primary::after { content: ""; position: absolute; pointer-events: none; background: center / contain no-repeat; }
@@ -609,10 +609,10 @@ body.is-done::before {
 @keyframes swing { 25% { transform: rotate(9deg); } 60% { transform: rotate(-6deg); } }
 
 /* 진행 선 위를 달리는 작은 썰매 */
-.progress .bar span { background: var(--red-line); box-shadow: none; height: 2px; }
+.progress .bar span { background: var(--strong-soft); box-shadow: none; height: 2px; }
 .x-mini { position: absolute; bottom: 1px; width: 44px; height: auto; transform: translateX(-92%); color: var(--ink); overflow: visible; transition: left 0.5s ease; }
 .progress .bar { margin-left: 34px; }
-.x-nose { fill: #f0545a; stroke: none; }
+.x-nose { fill: #d08a82; stroke: none; }
 
 /* 줄 수 표시: 부담 없는 작은 글씨 */
 .size { margin-left: 0.7em; font-size: 0.78rem; font-weight: 400; color: var(--ink-faint); white-space: nowrap; }
@@ -631,7 +631,7 @@ body.is-done::before {
 .name-chip::before { content: ""; position: absolute; left: 13px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--sky, #17233d); }
 .name-chip:hover { color: var(--paper-ink); }
 .name-chip[aria-pressed="true"] { background: var(--green); color: #fff; font-weight: 500; }
-.name-chip[aria-pressed="true"]::before { width: 12px; height: 12px; left: 11px; margin-top: -6px; background: radial-gradient(circle at 34% 30%, #ffc9c4 0 16%, #d5323a 24%, #b3262c 100%); }
+.name-chip[aria-pressed="true"]::before { width: 12px; height: 12px; left: 11px; margin-top: -6px; background: #d9a09a; }
 .name-chip:focus-visible { outline: none; box-shadow: inset 0 0 0 3px #7f9cc4; }
 
 /* 표지에서 이름 고르기: 어두운 표지 위 작은 이름표 */
@@ -714,3 +714,18 @@ body:not(.dark) > .x-flakes .x-flake { color: #5f7ea8; opacity: 0.16; }
   .cover-names .name-chip { padding: 0 4px; text-align: center; }
   .cover-names .name-chip::before { display: none; }
 }
+
+/* 답을 남기면 사슴이 한 획 그려지는 장면 */
+.draw-scene {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  --obj-accent: var(--red-line); cursor: pointer; animation: sceneIn 0.3s ease backwards; transition: opacity 0.42s ease;
+}
+@keyframes sceneIn { from { opacity: 0; } }
+.draw-scene.gone { opacity: 0; pointer-events: none; }
+.sk-obj { width: min(78vw, 50vh, 420px); height: min(78vw, 50vh, 420px); }
+.sk-obj .st-ghost { opacity: 0.09; }
+.sk-pen { fill: var(--obj-accent); stroke: none; }
+.sk-count { margin: 0; min-height: 1.6em; font-size: 1.05rem; opacity: 0; transition: opacity 0.4s ease; }
+.draw-scene.drawn .sk-count { opacity: 0.85; }
+.draw-scene.drawn .sk-wrap { animation: skNod 0.6s var(--ease-out); }
+@keyframes skNod { 40% { transform: scale(1.035); } }

@@ -140,6 +140,67 @@
     return p;
   }
 
+  // 펜으로 긋듯 한 획을 그리는 큰 그림. 끊어진 선은 조각마다 차례로, 펜 끝 점이 선을 따라간다
+  // o.prev: 이미 그린 획들, o.next: 지금 그을 획, o.ghost: 아직 남은 획들(아주 옅게), o.cls
+  // → { el, ms(긋는 시간), play(done), stop() }
+  function sketch(o) {
+    var W = 1.2; // 큰 화면에서의 선 굵기 배율 (viewBox 단위)
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 200 200");
+    s.setAttribute("class", "obj" + (o.cls ? " " + o.cls : ""));
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("focusable", "false");
+    function add(st, d, cls) {
+      var p = document.createElementNS(NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("class", "st" + (st.last ? " st-last" : "") + (cls ? " " + cls : ""));
+      p.style.strokeWidth = String(st.w * W);
+      s.appendChild(p);
+      return p;
+    }
+    (o.ghost || []).forEach(function (st) { add(st, st.d, "st-ghost"); });
+    (o.prev || []).forEach(function (st) { add(st, st.d).style.opacity = st.op == null ? 1 : st.op; });
+    var at = 0, m = mpath();
+    var segs = String(o.next.d).trim().split(/(?=M)/).filter(function (d) { return d.trim(); }).map(function (d) {
+      m.setAttribute("d", d);
+      var L = m.getTotalLength(), p = add(o.next, d);
+      p.style.opacity = o.next.op == null ? 1 : Math.max(0.75, o.next.op);
+      p.style.strokeDasharray = (L + 1) + " " + (L + 1);
+      p.style.strokeDashoffset = String(L + 1);
+      p.style.visibility = "hidden"; // 둥근 선 끝이 미리 점으로 보이지 않게
+      var seg = { p: p, L: L, t0: at };
+      at += L + 5; // 짧은 선도 눈에 보일 만큼
+      seg.t1 = at;
+      return seg;
+    });
+    var pen = document.createElementNS(NS, "circle");
+    pen.setAttribute("r", "2.6"); pen.setAttribute("class", "sk-pen");
+    s.appendChild(pen);
+    var ms = Math.max(1300, Math.min(2300, 1000 + at * 1.4)), raf = 0;
+    function draw(u) {
+      var pos = u * at;
+      segs.forEach(function (g) {
+        if (pos <= g.t0 && u < 1) return;
+        var k = Math.min(1, (pos - g.t0) / (g.t1 - g.t0));
+        g.p.style.visibility = "visible";
+        g.p.style.strokeDashoffset = String((g.L + 1) * (1 - k));
+        if (k < 1) { var q = g.p.getPointAtLength(g.L * k); pen.setAttribute("cx", q.x); pen.setAttribute("cy", q.y); }
+      });
+      pen.style.opacity = u > 0 && u < 1 ? 1 : 0;
+    }
+    draw(0);
+    function play(done) {
+      var t0 = null;
+      raf = requestAnimationFrame(function tick(t) {
+        if (t0 == null) t0 = t;
+        var x = Math.min(1, (t - t0) / ms);
+        draw(x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+        if (x < 1) raf = requestAnimationFrame(tick); else if (done) done();
+      });
+    }
+    return { el: s, ms: ms, play: play, stop: function () { cancelAnimationFrame(raf); } };
+  }
+
   // 캔버스에 그리기 (카드 덱 · 밀랍 도장 · OG)
   // colors: { ink, accent } — accent가 없으면 모든 획을 ink로
   function canvas(ctx, list, x, y, size, colors) {
@@ -157,5 +218,5 @@
     ctx.restore();
   }
 
-  window.PPDraw = { hash: hash, styleFor: styleFor, wobble: wobble, mine: mine, base: base, svg: svg, canvas: canvas };
+  window.PPDraw = { hash: hash, styleFor: styleFor, wobble: wobble, mine: mine, base: base, svg: svg, sketch: sketch, canvas: canvas };
 })();

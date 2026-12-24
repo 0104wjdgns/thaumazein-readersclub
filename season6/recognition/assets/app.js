@@ -421,6 +421,38 @@
     }
   }
 
+  // --- 답을 남기면 사슴이 한 획 그려지는 장면: 화면 가운데 크게, 누르면 건너뛴다 ---
+  // 다음 화면이 그려질 때(pageCleanup) 서서히 걷힌다. 뒤로가기로 빠져나가도 같은 길로 정리된다
+  function drawScene(qi) {
+    var last = qi === NQ - 1, all = mineList(qi + 1), here = idx, left = false, timers = [];
+    var sk = PPDraw.sketch({ prev: all.slice(0, qi), next: all[qi], ghost: baseList().slice(qi + 1), cls: "sk-obj" });
+    var cs = getComputedStyle(document.body);
+    var scene = n("div", { class: "draw-scene", "aria-hidden": "true",
+      style: "background:" + cs.getPropertyValue("--sky") + ";color:" + cs.getPropertyValue("--ink") }, [
+      n("div", { class: "sk-wrap" }, [sk.el]),
+      n("p", { class: "sk-count" }, [last ? n("span", { text: "사슴이 완성됐어요" }) : lat((qi + 1) + " / " + NQ)])
+    ]);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    function leave() {
+      if (left) return; left = true;
+      if (idx === here) go(here + 1);
+    }
+    function done() {
+      if (left) return;
+      scene.classList.add("drawn");
+      timers.push(setTimeout(leave, last ? 1500 : 450));
+    }
+    pageCleanup = function () {
+      left = true; sk.stop(); timers.forEach(clearTimeout);
+      scene.classList.add("gone");
+      setTimeout(function () { scene.remove(); }, 450);
+    };
+    scene.addEventListener("click", leave);
+    document.body.appendChild(scene);
+    timers.push(setTimeout(function () { sk.play(done); }, 320));
+    timers.push(setTimeout(leave, 320 + sk.ms + 2600)); // 화면이 멈춰 있어도 다음으로는 넘어간다
+  }
+
   // --- 질문 ---
   function renderQuestion(qi) {
     var q = QUESTIONS[qi];
@@ -531,8 +563,7 @@
     var next = n("button", { class: "btn-next", text: "다음 →", onclick: function () {
       if (busy) return;
       var filled = fields.some(function (f, fi) { return (state.answers[fieldName(q, qi, fi)] || "").trim().length > 0; });
-      if (!filled && VIEW) { go(idx + 1); return; }
-      if (!filled) {
+      if (!filled && !VIEW) {
         nudge.style.display = "block";
         var first = block.querySelector("textarea");
         if (first) first.scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" });
@@ -540,20 +571,7 @@
       }
       stopFocus();
       m.len = chars(); save();
-      // 이번 획을 나의 필체로 긋고(0.9s) 넘어간다
-      var ph = mini.querySelector(".st-ph");
-      if (ph && !REDUCED) {
-        var st = PPDraw.mine(R, qi, answerText(qi), m);
-        ph.setAttribute("d", st.d);
-        ph.style.strokeWidth = st.w + "px";
-        ph.style.opacity = st.op;
-        ph.setAttribute("class", "st" + (st.last ? " st-last" : "") + " st-ink");
-        busy = true;
-        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        mini.parentNode.scrollIntoView({ block: "nearest", behavior: "smooth" });
-        setTimeout(function () { busy = false; go(idx + 1); }, 950);
-        return;
-      }
+      if (!REDUCED) { busy = true; drawScene(qi); return; }
       go(idx + 1);
     } });
 
