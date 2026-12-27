@@ -151,7 +151,7 @@
     return function draw(ctx, p, page, total) {
       background(ctx, p);
       mastLine(ctx, p, R, PX, TOP);
-      var lg = logoCanvas(LOGO_S * 2);
+      var lg = logoCanvas(LOGO_S * 2, p);
       if (lg) ctx.drawImage(lg, W - PX - LOGO_S, TOP - 10 - LOGO_S / 2, LOGO_S, LOGO_S);
 
       if (DRAW && window.PPDraw) {
@@ -305,8 +305,8 @@
       im.src = SCRIPT_BASE + "logo.png";
     });
   }
-  // 로고: 남천 리스 + 책. 색이 있는 그림이라 물들이지 않고 그대로 놓는다
-  function logoCanvas(size) {
+  // 로고: 펼친 책과 잎 하나. 어두운 카드에서는 글자색으로, 밝은 카드에서는 딥그린으로 물들인다
+  function logoCanvas(size, p) {
     if (!LOGO) return null;
     var c = document.createElement("canvas");
     c.width = c.height = size;
@@ -314,6 +314,9 @@
     var r = Math.min(size / LOGO.naturalWidth, size / LOGO.naturalHeight);
     var w = LOGO.naturalWidth * r, h = LOGO.naturalHeight * r;
     x.drawImage(LOGO, (size - w) / 2, (size - h) / 2, w, h);
+    x.globalCompositeOperation = "source-in";
+    x.fillStyle = p.dark ? p.ink : "#17694a";
+    x.fillRect(0, 0, size, size);
     return c;
   }
   // 고운 입자 (페이지 바탕의 노이즈와 같은 결)
@@ -354,7 +357,7 @@
   }
 
   // 맨 위 줄: [질문 2 / 6] ——진행선—— [로고]   (parts: [{t, lat}])
-  var TOPY = 128, LOGO_S = 112;
+  var TOPY = 128, LOGO_S = 88;
   function topRow(ctx, p, parts, frac, color) {
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
@@ -371,7 +374,7 @@
       ctx.fillStyle = p.point;
       ctx.fillRect(x0, TOPY - 1.5, Math.max(6, (x1 - x0) * frac), 3);
     }
-    var lg = logoCanvas(LOGO_S * 2);
+    var lg = logoCanvas(LOGO_S * 2, p);
     if (lg) ctx.drawImage(lg, lx, TOPY - LOGO_S / 2, LOGO_S, LOGO_S);
     ctx.textBaseline = "alphabetic";
   }

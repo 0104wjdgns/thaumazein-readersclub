@@ -146,8 +146,10 @@ input.name-input { font-size: 1.2rem; font-weight: 400; }
 .progress .count .lat { font-size: 0.95rem; }
 .progress .bar { flex: 1; height: 1px; background: var(--line); position: relative; }
 .progress .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--strong); transition: width 0.5s cubic-bezier(0.22, 0.61, 0.36, 1); box-shadow: 0 0 6px var(--strong-soft); }
-/* 로고: 이 회차는 남천 리스 + 책. 색이 있는 그림이라 물들이지 않는다 (밝은 · 어두운 바탕 모두 같은 파일) */
-.top-logo { flex: none; display: block; width: 72px; aspect-ratio: 1; background: url(logo.svg) center / contain no-repeat; }
+/* 로고: 펼친 책과 잎 하나(리더스클럽 공통). 밝은 바탕에서는 딥그린, 어두운 바탕에서는 크림색으로 물든다 */
+.top-logo { flex: none; display: block; width: 54px; aspect-ratio: 1; background: #17694a; -webkit-mask: url(logo.svg) center / contain no-repeat; mask: url(logo.svg) center / contain no-repeat; }
+body.dark .top-logo { background: #f4eee4; }
+body.mid .top-logo { background: #0f4b35; }
 .progress .top-logo { margin-left: 4px; }
 
 /* ---- 포인트 구분선 ---- */
